@@ -9,10 +9,12 @@ app.use(express.json());
 // Proxy genérico
 app.all('/api/:path*', async (req, res) => {
   try {
-    // Monta URL final para Kommo
-    const kommoUrl = `https://nsemfronteiras.kommo.com/${req.params.path}${req.params[0] ?? ''}${req.url.includes('?') ? req.url.slice(req.url.indexOf('?')) : ''}`;
+    // Monta a URL final para Kommo, preservando query string
+    const basePath = req.params.path + (req.params[0] ?? '');
+    const queryString = req.originalUrl.includes('?') ? req.originalUrl.slice(req.originalUrl.indexOf('?')) : '';
+    const kommoUrl = `https://nsemfronteiras.kommo.com/${basePath}${queryString}`;
 
-    // Recebe Bearer token da requisição original
+    // Pega o Bearer token da requisição original
     const authHeader = req.headers['authorization'];
     if (!authHeader || !authHeader.startsWith('Bearer ')) {
       return res.status(401).json({ error: 'Bearer token obrigatório' });
@@ -25,10 +27,10 @@ app.all('/api/:path*', async (req, res) => {
       Accept: '*/*',
       Origin: 'https://nsemfronteiras.kommo.com',
       Referer: 'https://nsemfronteiras.kommo.com',
-      Authorization: authHeader, // usa o Bearer que veio na requisição
+      Authorization: authHeader, // usa o token que veio
     };
 
-    // Faz requisição para Kommo
+    // Faz a requisição para Kommo
     const response = await fetch(kommoUrl, {
       method: req.method,
       headers,
@@ -37,7 +39,7 @@ app.all('/api/:path*', async (req, res) => {
 
     const data = await response.text();
 
-    // Retorna status e corpo
+    // Retorna o status e corpo
     res.status(response.status).send(data);
 
   } catch (error) {
